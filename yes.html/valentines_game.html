@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ahaan and tamanna Memory Shot 💘</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    background: #fce4ec;
+    font-family: Arial, sans-serif;
+}
+
+canvas {
+    display: block;
+    background: linear-gradient(#ffdde1, #ee9ca7);
+}
+
+#startScreen, #endScreen {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 50px;
+    z-index: 10;
+}
+
+button {
+    padding: 12px 25px;
+    font-size: 18px;
+    background: #ff4d6d;
+    border: none;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #e63b5c;
+}
+
+#endScreen img {
+    max-width: 400px;
+    border: 5px solid #ff4d6d;
+    border-radius: 15px;
+    margin-top: 20px;
+}
+
+#messageBox {
+    position: absolute;
+    bottom: 20px;
+    width: 100%;
+    text-align: center;
+    font-size: 22px;
+    color: white;
+    text-shadow: 1px 1px 3px black;
+}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen">
+    <h1>💘 Ahaan and Tamanna Memory Shot 💘</h1>
+    <p>Help Cupid collect our favorite memorie a little buggy</p>
+    <button onclick="startGame()">Start</button>
+</div>
+
+<div id="endScreen" style="display:none;">
+    <h1 id="endTitle"></h1>
+    <img id="finalImage" src="photos/final.jpg" style="display:none;">
+    <img id="bossImage" src="photos/boss.jpeg" style="display:none;">
+    <p id="endText"></p>
+    <button id="yesButton" style="display:none;" onclick="forceYes()">Yes ❤️</button>
+</div>
+
+<div id="messageBox"></div>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const dpr = window.devicePixelRatio || 1;
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+ctx.imageSmoothingEnabled = true;
+
+let gameStarted = false;
+let gameOver = false;
+let bossMode = false;
+
+
+const cupidImg = new Image();
+cupidImg.src = "photos/cupid.png";
+
+const cupid = {
+    x: window.innerWidth / 2 - 40,
+    y: window.innerHeight - 120,
+    w: 80,
+    h: 80
+};
+
+const arrows = [];
+const photos = [];
+const messageBox = document.getElementById("messageBox");
+
+
+const photoData = [
+    { src: "photos/photo1.jpeg", text: "My smarty pants gf 💕" },
+    { src: "photos/photo2.jpeg", text: "First time holding your hand!!!!!" },
+    { src: "photos/photo3.jpeg", text: "Our beach yes OURS 💖" },
+    { src: "photos/photo4.jpeg", text: "Then we had a kid 💘" },
+    { src: "photos/photo5.jpg", text: "I wanna learn ur bio 💞" },
+    { src: "photos/photo6.jpeg", text: "Marry me when?!?!?! ❤️" },
+    { src: "photos/photo7.jpg", text: "You’re my dessert ehm 0_0" },
+    { src: "photos/photo8.jpg", text: "That look you give me" },
+    { src: "photos/photo9.jpg", text: "Relay is our day" },
+    { src: "photos/photo10.jpeg", text: "I would be nowhere without u" }
+];
+
+function isOverlapping(a, b) {
+    return !(a.x + a.w < b.x || a.x > b.x + b.w || a.y + a.h < b.y || a.y > b.y + b.h);
+}
+
+photoData.forEach(p => {
+    const img = new Image();
+    img.src = p.src;
+    let placed = false, x, y;
+    while (!placed) {
+        x = Math.random() * (window.innerWidth - 160) + 40;
+        y = Math.random() * (window.innerHeight / 2 - 160) + 60;
+        placed = true;
+        for (let other of photos) {
+            if (isOverlapping({x,y,w:120,h:120}, other)) placed = false;
+        }
+    }
+    photos.push({ img, x, y, w:120, h:120, hit:false, text:p.text });
+});
+
+
+canvas.addEventListener("mousemove", e => {
+    if (gameStarted) cupid.x = e.clientX - cupid.w / 2;
+});
+
+canvas.addEventListener("click", () => {
+    if (gameStarted && !gameOver) {
+        arrows.push({ x: cupid.x + cupid.w/2, y: cupid.y, active:true });
+    }
+});
+
+function startGame() {
+    document.getElementById("startScreen").style.display = "none";
+    gameStarted = true;
+}
+
+
+const boss = {
+    img: new Image(),
+    x: window.innerWidth / 2 - 150,
+    y: -300,
+    w: 300,
+    h: 300,
+    speed: 0.6
+};
+boss.img.src = "photos/boss.jpeg";
+
+
+function gameLoop() {
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+
+    if (!gameOver) {
+        ctx.drawImage(cupidImg, cupid.x, cupid.y, cupid.w, cupid.h);
+
+        photos.forEach(p => {
+            if (!p.hit) ctx.drawImage(p.img, p.x, p.y, p.w, p.h);
+        });
+
+        arrows.forEach(a => {
+            if (!a.active) return;
+            a.y -= 10;
+            ctx.beginPath();
+            ctx.arc(a.x, a.y, 6, 0, Math.PI*2);
+            ctx.fillStyle = "white";
+            ctx.fill();
+
+            photos.forEach(p => {
+                if (!p.hit && a.x>p.x && a.x<p.x+p.w && a.y>p.y && a.y<p.y+p.h) {
+                    p.hit = true;
+                    a.active = false;
+                    messageBox.textContent = p.text;
+                }
+            });
+        });
+
+        if (photos.every(p => p.hit)) {
+            gameOver = true;
+            setTimeout(askValentine, 500);
+        }
+    }
+
+    if (bossMode) {
+        ctx.drawImage(boss.img, boss.x, boss.y, boss.w, boss.h);
+        boss.y += boss.speed;
+
+        if (boss.y + boss.h >= window.innerHeight) {
+            endBoss();
+        }
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+requestAnimationFrame(gameLoop);
+
+
+function askValentine() {
+    document.getElementById("endScreen").style.display = "block";
+    if (confirm(" Will you be my Valentine? * (SAY YES)")) {
+        showFinal();
+    } else {
+        bossMode = true;
+        document.getElementById("endTitle").textContent = " Boss Battle (cupid ran away so u cant win) ";
+        document.getElementById("bossImage").style.display = "block";
+        document.getElementById("yesButton").style.display = "inline-block";
+    }
+}
+
+function endBoss() {
+    bossMode = false;
+    document.getElementById("endTitle").textContent = "You’ve been Ahaan’ed ezezez ";
+    document.getElementById("endText").textContent = "You have to be my Valentine now ❤️ so click yes";
+}
+
+function forceYes() {
+    showFinal();
+}
+
+function showFinal() {
+    document.getElementById("bossImage").style.display = "none";
+    document.getElementById("finalImage").style.display = "block";
+    document.getElementById("endTitle").textContent = "SO NOW YOUR MY VALENTINE ";
+    document.getElementById("endText").textContent = "I will always and forever llove u";
+}
+</script>
+
+</body>
+</html>
